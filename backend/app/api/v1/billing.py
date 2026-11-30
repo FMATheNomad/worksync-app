@@ -118,18 +118,43 @@ async def webhook(
 @router.get("/plans")
 async def list_plans():
     """
-    Returns all available subscription plans with features and limits.
-    
-    No auth required — the landing page shows plans before login.
-    Reads from SUBSCRIPTION_PLANS in utils/constants.py.
+    Returns all available subscription plans with features, price IDs, and limits.
     """
     plans = []
     for plan_name, plan_config in SUBSCRIPTION_PLANS.items():
         plans.append(
             SubscriptionPlanInfo(
                 name=plan_name,
+                price_id=plan_config.get("price_id", f"price_{plan_name}"),
                 max_employees=plan_config["max_employees"],
                 features=plan_config["features"],
             )
         )
     return {"plans": plans}
+
+
+@router.get("/invoices", response_model=list[InvoiceResponse])
+async def list_invoices(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """
+    Returns invoice payment history for the current user.
+    """
+    from sqlalchemy.future import select
+    from app.models.invoice import Invoice
+    result = await db.execute(
+        select(Invoice).where(Invoice.user_id == current_user.id).order_by(Invoice.created_at.desc())
+    )
+    invoices = result.scalars().all()
+    return [
+        InvoiceResponse(
+            id=inv.id,
+            amount=inv.amount,
+            currency=inv.currency,
+            status=inv.status,
+            invoice_url=inv.invoice_url,
+            created_at=inv.created_at,
+        )
+        for inv in invoices
+    ]
