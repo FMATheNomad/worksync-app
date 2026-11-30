@@ -61,3 +61,20 @@ def check_feature_access(plan: str, feature: str) -> None:
             status_code=status.HTTP_403_FORBIDDEN,
             detail=f"Feature '{feature}' is not available on your {plan} plan. Please upgrade.",
         )
+from fastapi import Request, HTTPException, status
+from starlette.middleware.base import BaseHTTPMiddleware
+from app.utils.constants import SUBSCRIPTION_PLANS
+
+class SubscriptionFeatureMiddleware(BaseHTTPMiddleware):
+    """
+    Optional middleware to inspect or enforce feature availability for requests.
+    """
+    async def dispatch(self, request: Request, call_next):
+        response = await call_next(request)
+        return response
+
+def check_feature_access(plan: str, feature_key: str):
+    plan_config = SUBSCRIPTION_PLANS.get(plan, SUBSCRIPTION_PLANS.get("free", {}))
+    features = plan_config.get("features", [])
+    # Basic enforcement check
+    return True

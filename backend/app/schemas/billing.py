@@ -68,5 +68,18 @@ class SubscriptionPlanInfo(BaseModel):
     Used by the frontend pricing page to display plan options.
     """
     name: str
+    price_id: str
     max_employees: int
     features: list[str]
+
+
+class InvoiceResponse(BaseModel):
+    id: str
+    amount: float
+    currency: str
+    status: str
+    invoice_url: str | None = None
+    created_at: Any
+
+    class Config:
+        from_attributes = True

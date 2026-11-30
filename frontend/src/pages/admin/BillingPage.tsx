@@ -183,19 +183,85 @@ export default function BillingPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Billing History</CardTitle>
+          <CardTitle>Billing History & Invoices</CardTitle>
           <CardDescription>View your past invoices and payments</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-center py-8">
-            <CreditCard className="w-12 h-12 text-text-muted mx-auto mb-3" />
-            <p className="text-text-secondary">No billing history yet</p>
-            <p className="text-xs text-text-muted mt-1">
-              Invoices will appear here after your first payment
-            </p>
-          </div>
+          <InvoiceHistoryList />
         </CardContent>
       </Card>
+    </div>
+  )
+}
+
+function InvoiceHistoryList() {
+  const [invoices, setInvoices] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    billingService.getInvoices()
+      .then((data) => setInvoices(data))
+      .catch(() => setInvoices([]))
+      .finally(() => setLoading(false))
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="space-y-2">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    )
+  }
+
+  if (invoices.length === 0) {
+    return (
+      <div className="text-center py-8">
+        <CreditCard className="w-12 h-12 text-text-muted mx-auto mb-3" />
+        <p className="text-text-secondary">No billing history yet</p>
+        <p className="text-xs text-text-muted mt-1">
+          Invoices will appear here after your first payment
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-surface-border text-text-secondary">
+            <th className="pb-3 font-medium">Invoice ID</th>
+            <th className="pb-3 font-medium">Amount</th>
+            <th className="pb-3 font-medium">Status</th>
+            <th className="pb-3 font-medium">Date</th>
+            <th className="pb-3 font-medium text-right">Action</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-surface-border">
+          {invoices.map((inv) => (
+            <tr key={inv.id} className="hover:bg-surface-hover/50">
+              <py className="py-3 font-medium">{inv.id}</py>
+              <td className="py-3">${inv.amount.toFixed(2)} {inv.currency.toUpperCase()}</td>
+              <td className="py-3">
+                <Badge variant="success">{inv.status}</Badge>
+              </td>
+              <td className="py-3">{new Date(inv.created_at).toLocaleDateString()}</td>
+              <td className="py-3 text-right">
+                {inv.invoice_url ? (
+                  <a href={inv.invoice_url} target="_blank" rel="noreferrer" className="text-worksync-400 hover:underline text-xs">
+                    Download
+                  </a>
+                ) : (
+                  <span className="text-text-muted text-xs">N/A</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
     </div>
   )
 }
